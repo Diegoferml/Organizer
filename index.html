@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Organizer ✦</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0e0e11" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Organizer" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0e0e11; --surface: #17171d; --border: #2a2a35;
+      --accent: #f5c842; --accent-dim: rgba(245,200,66,.13);
+      --text: #f0ede4; --muted: #7a7a8c;
+      --danger: #e05555; --success: #4ecb71;
+      --blue: #3b82f6; --purple: #a855f7; --orange: #f97316;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow: hidden; }
+    #app { height: 100%; display: flex; flex-direction: column; }
+
+    /* Scrollable content area */
+    .page { flex: 1; overflow-y: auto; padding: 16px 16px calc(16px + var(--safe-bottom)); -webkit-overflow-scrolling: touch; }
+
+    /* Bottom nav */
+    .nav { display: flex; background: var(--surface); border-top: 1px solid var(--border); padding-bottom: var(--safe-bottom); flex-shrink: 0; }
+    .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px 8px; border: none; background: none; cursor: pointer; color: var(--muted); font-size: 10px; font-family: inherit; font-weight: 700; letter-spacing: 0.3px; transition: color .15s; }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn .icon { font-size: 22px; line-height: 1; }
+
+    /* Status bar spacer */
+    .topbar { padding-top: max(var(--safe-top), 14px); padding: max(var(--safe-top), 14px) 16px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--bg); flex-shrink: 0; }
+
+    /* Cards */
+    .card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+    .card.done { opacity: .55; }
+
+    /* Inputs */
+    input, select, textarea {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: inherit; font-size: 15px; padding: 11px 14px;
+      width: 100%; outline: none; transition: border-color .15s;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    select { cursor: pointer; }
+
+    /* Buttons */
+    .btn { border: none; border-radius: 10px; font-family: inherit; font-weight: 700; cursor: pointer; transition: opacity .15s; -webkit-tap-highlight-color: transparent; }
+    .btn:active { opacity: .75; }
+    .btn-primary { background: var(--accent); color: #111; font-size: 14px; padding: 11px 20px; }
+    .btn-ghost { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(245,200,66,.35); font-size: 13px; padding: 9px 16px; }
+    .btn-surface { background: var(--surface); color: var(--text); border: 1px solid var(--border); font-size: 13px; padding: 9px 16px; }
+    .btn-icon { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px 8px; }
+    .btn-pill { border-radius: 99px; font-size: 12px; padding: 5px 14px; }
+
+    /* Check circle */
+    .check { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; font-weight: 900; transition: all .2s; }
+    .check.done { background: var(--success); border-color: var(--success); color: #111; }
+    .check.priority-alta { border-color: var(--danger); }
+    .check.priority-media { border-color: var(--accent); }
+    .check.priority-baja { border-color: var(--success); }
+    .check.priority-alta.done { background: var(--danger); border-color: var(--danger); }
+    .check.priority-media.done { background: var(--accent); border-color: var(--accent); }
+
+    /* Badge */
+    .badge { border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+
+    /* Progress bar */
+    .progress-track { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width .4s ease; }
+    .progress-fill.complete { background: var(--success); }
+
+    /* Section title */
+    .section-title { font-family: 'Playfair Display', serif; font-size: 17px; color: var(--text); margin-bottom: 14px; }
+
+    /* Row flex */
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row.wrap { flex-wrap: wrap; }
+    .gap-6 { gap: 6px; }
+    .gap-8 { gap: 8px; }
+    .mb-10 { margin-bottom: 10px; }
+    .mb-14 { margin-bottom: 14px; }
+    .mb-18 { margin-bottom: 18px; }
+    .mb-20 { margin-bottom: 20px; }
+    .flex1 { flex: 1; min-width: 0; }
+
+    /* AI bubble */
+    .ai-box { background: var(--accent-dim); border: 1px solid rgba(245,200,66,.3); border-radius: 12px; padding: 12px 16px; font-size: 13px; line-height: 1.65; white-space: pre-wrap; color: var(--text); }
+    .ai-label { color: var(--accent); font-weight: 700; margin-bottom: 6px; font-size: 12px; }
+
+    /* Notif banner */
+    .notif-banner { background: #f5c84214; border: 1px solid rgba(245,200,66,.3); border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .notif-ok { background: rgba(78,203,113,.1); border: 1px solid rgba(78,203,113,.3); border-radius: 12px; padding: 10px 16px; margin-bottom: 14px; color: var(--success); font-size: 12px; font-weight: 700; }
+
+    /* Chat */
+    .chat-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 300; display: flex; flex-direction: column; }
+    .chat-header { padding: max(var(--safe-top),14px) 16px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface); }
+    .chat-msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; -webkit-overflow-scrolling: touch; }
+    .chat-bubble { max-width: 85%; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+    .chat-bubble.user { background: var(--accent); color: #111; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .chat-bubble.ai { background: var(--surface); color: var(--text); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .chat-input-bar { padding: 12px 16px; padding-bottom: max(var(--safe-bottom),12px); border-top: 1px solid var(--border); background: var(--surface); display: flex; gap: 8px; }
+
+    /* Plan blocks */
+    .plan-block { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 10px; transition: opacity .2s; }
+    .plan-block.done { opacity: .55; }
+    .plan-block-header { padding: 14px 16px; display: flex; align-items: flex-start; gap: 12px; }
+    .plan-block-ai { padding: 0 16px 14px 52px; }
+    .plan-hora { color: var(--accent); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .plan-tip { color: var(--purple); font-size: 11px; font-style: italic; margin-top: 6px; }
+
+    /* Kanban */
+    .kanban { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 600px) { .kanban { grid-template-columns: repeat(4, 1fr); } }
+    .kanban-col { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 10px; }
+    .kanban-task { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; }
+
+    /* Week table */
+    .week-table { width: 100%; border-collapse: collapse; }
+    .week-table th, .week-table td { padding: 6px 4px; text-align: center; }
+    .week-table th:first-child, .week-table td:first-child { text-align: left; padding-left: 0; }
+    .week-cell { width: 28px; height: 28px; border-radius: 6px; border: none; cursor: pointer; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+
+    /* Notes layout */
+    .notes-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .note-item { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; }
+    .note-item.active { border-color: var(--accent); background: var(--accent-dim); }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+    .empty .emoji { font-size: 36px; margin-bottom: 10px; }
+
+    /* Install banner */
+    .install-banner { background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div>
+      <div style="font-family:'Playfair Display',serif;font-size:22px;letter-spacing:-.5px"><span style="color:var(--accent)">✦</span> Organizer</div>
+      <div style="color:var(--muted);font-size:11px;margin-top:1px" id="topbar-sub">Plan · Tareas · Notas · Proyectos · Rutinas</div>
+    </div>
+    <button class="btn btn-ghost" style="font-size:12px;padding:8px 14px" onclick="openGlobalChat()">✦ IA Chat</button>
+  </div>
+
+  <div class="page" id="main-page"><!-- content injected here --></div>
+
+  <nav class="nav">
+    <button class="nav-btn active" id="nav-0" onclick="showTab(0)"><span class="icon">📋</span>Plan</button>
+    <button class="nav-btn" id="nav-1" onclick="showTab(1)"><span class="icon">✅</span>Tareas</button>
+    <button class="nav-btn" id="nav-2" onclick="showTab(2)"><span class="icon">📝</span>Notas</button>
+    <button class="nav-btn" id="nav-3" onclick="showTab(3)"><span class="icon">🗂</span>Proyectos</button>
+    <button class="nav-btn" id="nav-4" onclick="showTab(4)"><span class="icon">🔄</span>Rutinas</button>
+  </nav>
+</div>
+
+<!-- GLOBAL CHAT OVERLAY -->
+<div id="chat-overlay" class="chat-overlay" style="display:none">
+  <div class="chat-header" style="background:var(--bg)">
+    <span style="font-family:'Playfair Display',serif;color:var(--accent);font-size:18px">✦ Asistente IA</span>
+    <button class="btn-icon" onclick="closeGlobalChat()">×</button>
+  </div>
+  <div class="chat-msgs" id="chat-msgs"></div>
+  <div class="chat-input-bar">
+    <input id="chat-input" placeholder="Escribe tu mensaje…" onkeydown="if(event.key==='Enter')sendChat()" style="flex:1" />
+    <button class="btn btn-primary" style="padding:11px 16px;flex-shrink:0" onclick="sendChat()">→</button>
+  </div>
+</div>
+
+<script>
+// ── STORAGE ────────────────────────────────────────────────────────────────
+function ls(key, def) { try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; } }
+function lsSet(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+function uid() { return Math.random().toString(36).slice(2, 9); }
+
+// ── PWA / SW ───────────────────────────────────────────────────────────────
+let swReg = null;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(()=>{});
+}
+
+// ── NOTIFICATIONS ──────────────────────────────────────────────────────────
+function notifPermission() { return typeof Notification !== 'undefined' ? Notification.permission : 'denied'; }
+async function requestNotif() {
+  if (typeof Notification === 'undefined') return 'denied';
+  const p = await Notification.requestPermission();
+  renderCurrentTab();
+  return p;
+}
+function scheduleAlarm(id, title, body, triggerTime) {
+  if (swReg) {
+    swReg.active?.postMessage({ type: 'SCHEDULE_ALARM', id, title, body, triggerTime });
+  } else {
+    const delay = triggerTime - Date.now();
+    if (delay > 0) setTimeout(() => { if (notifPermission() === 'granted') new Notification(`⏰ ${title}`, { body }); }, delay);
+  }
+}
+function cancelAlarm(id) { swReg?.active?.postMessage({ type: 'CANCEL_ALARM', id }); }
+
+// ── AI ─────────────────────────────────────────────────────────────────────
+async function askClaude(prompt, system) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514', max_tokens: 1500,
+      system: system || 'Eres un asistente de productividad. Responde siempre en español de forma concisa y práctica.',
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  const d = await res.json();
+  return d.content?.map(b => b.text || '').join('') || 'Sin respuesta.';
+}
+
+// ── GLOBAL CHAT ────────────────────────────────────────────────────────────
+let chatHistory = [];
+function openGlobalChat() { document.getElementById('chat-overlay').style.display = 'flex'; }
+function closeGlobalChat() { document.getElementById('chat-overlay').style.display = 'none'; }
+async function sendChat() {
+  const inp = document.getElementById('chat-input');
+  const text = inp.value.trim(); if (!text) return;
+  inp.value = '';
+  chatHistory.push({ role: 'user', content: text });
+  renderChat();
+  const tasks = ls('tasks_v1', []);
+  const routines = ls('routines_v1', []);
+  const projects = ls('projects_v1', []);
+  const ctx = `Contexto: ${tasks.filter(t=>!t.done).length} tareas pendientes, ${routines.length} rutinas, ${projects.length} proyectos.`;
+  const history = chatHistory.map(m => `${m.role === 'user' ? 'Usuario' : 'Asistente'}: ${m.content}`).join('\n');
+  const el = document.createElement('div'); el.className = 'chat-bubble ai';
+  el.innerHTML = '<span class="spinner"></span>';
+  document.getElementById('chat-msgs').appendChild(el);
+  scrollChat();
+  const r = await askClaude(`${ctx}\n\n${history}`);
+  chatHistory.push({ role: 'assistant', content: r });
+  renderChat();
+}
+function renderChat() {
+  const c = document.getElementById('chat-msgs');
+  if (!c) return;
+  const msgs = chatHistory;
+  c.innerHTML = msgs.length === 0
+    ? '<div style="color:var(--muted);font-size:13px;text-align:center;margin-top:20px">Pregúntame sobre tus tareas, rutinas o proyectos.</div>'
+    : msgs.map(m => `<div class="chat-bubble ${m.role === 'user' ? 'user' : 'ai'}">${esc(m.content)}</div>`).join('');
+  scrollChat();
+}
+function scrollChat() { const c = document.getElementById('chat-msgs'); if (c) c.scrollTop = c.scrollHeight; }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+
+// ── TAB ROUTING ────────────────────────────────────────────────────────────
+let currentTab = 0;
+function showTab(i) {
+  currentTab = i;
+  document.querySelectorAll('.nav-btn').forEach((b,j) => b.classList.toggle('active', i===j));
+  document.getElementById('main-page').scrollTop = 0;
+  renderCurrentTab();
+}
+function renderCurrentTab() {
+  const el = document.getElementById('main-page');
+  if (currentTab === 0) el.innerHTML = renderPlan();
+  if (currentTab === 1) el.innerHTML = renderTasks();
+  if (currentTab === 2) el.innerHTML = renderNotes();
+  if (currentTab === 3) el.innerHTML = renderProjects();
+  if (currentTab === 4) el.innerHTML = renderRoutines();
+  bindEvents();
+}
+
+// ── HELPERS ────────────────────────────────────────────────────────────────
+function badge(label, color) {
+  return `<span class="badge" style="background:${color}22;color:${color};border:1px solid ${color}55">${label}</span>`;
+}
+const PRIORITY_COLOR = { Alta: '#e05555', Media: '#f5c842', Baja: '#4ecb71' };
+const PHASE_COLOR = { 'Por hacer': '#7a7a8c', 'En curso': '#3b82f6', 'Revisión': '#f97316', 'Listo': '#4ecb71' };
+const DAYS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const TIPO_COLOR = { rutina: '#a855f7', tarea: '#3b82f6', proyecto: '#f97316', descanso: '#4ecb71' };
+
+function todayKey() { return new Date().toISOString().slice(0,10); }
+function todayDayIdx() { return (new Date().getDay() + 6) % 7; }
+function progressBar(pct, complete) {
+  return `<div class="progress-track"><div class="progress-fill ${complete?'complete':''}" style="width:${pct}%"></div></div>`;
+}
+
+// ── PLAN DEL DÍA ───────────────────────────────────────────────────────────
+function renderPlan() {
+  const today = new Date().toLocaleDateString('es-MX', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  const key = `plan_${todayKey()}`;
+  const plan = ls(key, { blocks:[], aiAdvice:'', generated:false });
+  const done = plan.blocks.filter(b=>b.done).length;
+  const pct = plan.blocks.length > 0 ? Math.round(done/plan.blocks.length*100) : 0;
+
+  let html = `
+    <div style="margin-bottom:18px">
+      <div style="font-family:'Playfair Display',serif;font-size:17px;color:var(--accent);text-transform:capitalize;margin-bottom:4px">${today}</div>
+      ${plan.aiAdvice ? `<div style="color:var(--muted);font-size:13px;line-height:1.55">${esc(plan.aiAdvice)}</div>` : ''}
+    </div>
+    <div class="row wrap mb-14" style="gap:8px">
+      <button class="btn btn-primary" onclick="generatePlan()" id="gen-btn">${plan.generated ? '↻ Regenerar Plan' : '✦ Generar Plan IA'}</button>
+      ${plan.generated ? `<button class="btn btn-ghost" onclick="openGlobalChat()">💬 Hablar con IA</button>` : ''}
+    </div>`;
+
+  if (plan.generated && plan.blocks.length > 0) {
+    html += `<div class="mb-18">
+      <div class="row mb-10" style="justify-content:space-between">
+        <span style="font-size:13px;font-weight:700">Progreso — ${done}/${plan.blocks.length} bloques</span>
+        <span style="color:${pct===100?'var(--success)':'var(--accent)'};font-weight:800">${pct}%</span>
+      </div>
+      ${progressBar(pct, pct===100)}
+    </div>`;
+    plan.blocks.forEach(b => {
+      const bdone = b.done;
+      html += `<div class="plan-block ${bdone?'done':''}" id="pb-${b.id}">
+        <div class="plan-block-header">
+          <button class="check ${bdone?'done':''}" onclick="togglePlanBlock('${b.id}')">${bdone?'✓':''}</button>
+          <div style="flex:1;min-width:0">
+            <div class="row wrap gap-6 mb-10" style="margin-bottom:6px">
+              <span class="plan-hora">${b.hora}</span>
+              <span style="font-size:15px;font-weight:700;${bdone?'text-decoration:line-through':''}">${esc(b.titulo)}</span>
+              ${b.tipo ? badge(b.tipo, TIPO_COLOR[b.tipo]||'#7a7a8c') : ''}
+            </div>
+            ${b.items?.length ? `<ul style="padding-left:16px;color:var(--muted);font-size:12px;line-height:1.7;margin-bottom:4px">${b.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>` : ''}
+            ${b.tip ? `<div class="plan-tip">💡 ${esc(b.tip)}</div>` : ''}
+          </div>
+          <button class="btn btn-ghost" style="font-size:11px;padding:6px 10px;flex-shrink:0" onclick="toggleBlockAi('${b.id}')">✦ IA</button>
+        </div>
+        <div class="plan-block-ai" id="bai-${b.id}" style="display:none"></div>
+      </div>`;
+    });
+  }
+
+  if (!plan.generated) {
+    html += `<div class="empty"><div class="emoji">📋</div><div style="font-size:15px;margin-bottom:6px">Plan del día vacío</div><div style="font-size:13px">La IA analiza tus tareas, rutinas y proyectos para organizar tu día.</div></div>`;
+  }
+  return html;
+}
+
+async function generatePlan() {
+  const btn = document.getElementById('gen-btn');
+  if (btn) { btn.textContent = 'Generando…'; btn.disabled = true; }
+  const tasks = ls('tasks_v1', []);
+  const routines = ls('routines_v1', []);
+  const projects = ls('projects_v1', []);
+  const idx = todayDayIdx();
+  const today = new Date().toLocaleDateString('es-MX', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  const pendingTasks = tasks.filter(t=>!t.done).slice(0,8).map(t=>`• ${t.text} [${t.priority}]`).join('\n') || 'Ninguna';
+  const todayR = routines.filter(r => {
+    if (r.freq==='Diario') return true;
+    if (r.freq==='Días laborales') return idx<5;
+    if (r.freq==='Fines de semana') return idx>=5;
+    if (r.freq==='Personalizado') return (r.days||[]).includes(idx);
+  }).map(r=>`• ${r.name}${r.time?` a las ${r.time}`:''}`).join('\n') || 'Ninguna';
+  const activeProj = projects.map(p => {
+    const ip = p.tasks?.filter(t=>t.phase==='En curso').map(t=>t.text).join(', ');
+    return `• ${p.name}${ip?`: ${ip}`:''}`;
+  }).join('\n') || 'Ninguno';
+
+  const prompt = `Hoy es ${today}.\nTAREAS PENDIENTES:\n${pendingTasks}\nRUTINAS DE HOY:\n${todayR}\nPROYECTOS ACTIVOS:\n${activeProj}\n\nCrea un plan del día en JSON (sin markdown):\n{"advice":"consejo en 2 oraciones","blocks":[{"id":"b1","hora":"07:00","titulo":"Título","tipo":"rutina|tarea|proyecto|descanso","items":["acción 1"],"tip":"sugerencia breve"}]}\nMáximo 8 bloques de 30-90 min, incluye descansos.`;
+
+  try {
+    const raw = await askClaude(prompt, 'Eres un coach de productividad. Responde SOLO con JSON válido, sin markdown ni texto extra.');
+    const parsed = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    const key = `plan_${todayKey()}`;
+    lsSet(key, { blocks: (parsed.blocks||[]).map(b=>({...b,done:false})), aiAdvice: parsed.advice||'', generated:true });
+  } catch(e) {
+    const key = `plan_${todayKey()}`;
+    lsSet(key, { blocks:[], aiAdvice:'Error al generar. Intenta de nuevo.', generated:true });
+  }
+  renderCurrentTab();
+}
+
+function togglePlanBlock(id) {
+  const key = `plan_${todayKey()}`;
+  const plan = ls(key, { blocks:[] });
+  plan.blocks = plan.blocks.map(b => b.id===id ? {...b, done:!b.done} : b);
+  lsSet(key, plan);
+  renderCurrentTab();
+}
+
+async function toggleBlockAi(id) {
+  const el = document.getElementById(`bai-${id}`);
+  if (!el) return;
+  if (el.style.display !== 'none') { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = '<span class="spinner"></span>';
+  const key = `plan_${todayKey()}`;
+  const plan = ls(key, { blocks:[] });
+  const block = plan.blocks.find(b=>b.id===id);
+  if (!block) return;
+  const r = await askClaude(`Para el bloque "${block.titulo}" (${block.hora}), acciones: ${(block.items||[]).join(', ')}. Dame 3 sugerencias concretas para ejecutarlo mejor o avanzar más rápido.`);
+  el.innerHTML = `<div class="ai-box">${esc(r)}</div>`;
+}
+
+// ── TASKS ──────────────────────────────────────────────────────────────────
+function renderTasks() {
+  const tasks = ls('tasks_v1', []);
+  const filter = ls('tasks_filter', 'Todas');
+  const visible = tasks.filter(t => filter==='Todas'?true:filter==='Pendientes'?!t.done:t.done);
+  const aiSuggest = ls('tasks_ai_suggest', '');
+
+  return `
+    <div class="section-title">Tareas</div>
+    <div class="row wrap mb-14" style="gap:8px">
+      <input id="task-input" placeholder="Nueva tarea…" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')addTask()" />
+      <select id="task-priority" style="width:auto;flex-shrink:0">
+        <option>Alta</option><option selected>Media</option><option>Baja</option>
+      </select>
+      <button class="btn btn-primary" onclick="addTask()">+</button>
+    </div>
+    <div class="row wrap gap-6 mb-14">
+      ${['Todas','Pendientes','Completadas'].map(f=>`<button class="btn btn-pill ${filter===f?'btn-primary':'btn-surface'}" onclick="setTaskFilter('${f}')">${f}</button>`).join('')}
+      <button class="btn btn-ghost btn-pill" style="margin-left:auto" onclick="suggestTasks()">✦ IA</button>
+    </div>
+    ${aiSuggest ? `<div class="ai-box mb-14"><div class="ai-label">✦ Sugerencias IA</div>${esc(aiSuggest)}</div>` : ''}
+    ${visible.length===0 ? '<div class="empty"><div class="emoji">✅</div>Sin tareas aquí</div>' :
+      visible.map(t => `
+        <div class="card ${t.done?'done':''}">
+          <div class="row">
+            <button class="check priority-${t.priority.toLowerCase()} ${t.done?'done':''}" onclick="toggleTask('${t.id}')">${t.done?'✓':''}</button>
+            <span style="flex:1;font-size:15px;${t.done?'text-decoration:line-through':''}">${esc(t.text)}</span>
+            ${badge(t.priority, PRIORITY_COLOR[t.priority])}
+            <button class="btn-icon" onclick="removeTask('${t.id}')">×</button>
+          </div>
+        </div>`).join('')}`;
+}
+
+function addTask() {
+  const inp = document.getElementById('task-input');
+  const pri = document.getElementById('task-priority');
+  const text = inp?.value.trim(); if (!text) return;
+  const tasks = ls('tasks_v1', []);
+  tasks.push({ id:uid(), text, priority:pri?.value||'Media', done:false, created:Date.now() });
+  lsSet('tasks_v1', tasks); inp.value = '';
+  renderCurrentTab();
+}
+function toggleTask(id) {
+  const tasks = ls('tasks_v1', []);
+  lsSet('tasks_v1', tasks.map(t=>t.id===id?{...t,done:!t.done}:t));
+  renderCurrentTab();
+}
+function removeTask(id) {
+  lsSet('tasks_v1', ls('tasks_v1',[]).filter(t=>t.id!==id));
+  renderCurrentTab();
+}
+function setTaskFilter(f) { lsSet('tasks_filter', f); renderCurrentTab(); }
+async function suggestTasks() {
+  const tasks = ls('tasks_v1', []);
+  const pending = tasks.filter(t=>!t.done).map(t=>t.text).join(', ')||'ninguna';
+  const r = await askClaude(`Tareas pendientes: ${pending}. Sugiere 3 tareas adicionales (una por línea).`);
+  lsSet('tasks_ai_suggest', r); renderCurrentTab();
+}
+
+// ── NOTES ──────────────────────────────────────────────────────────────────
+function renderNotes() {
+  const notes = ls('notes_v1', []);
+  const activeId = ls('notes_active', null);
+  const active = notes.find(n=>n.id===activeId);
+
+  if (active) {
+    return `
+      <div class="row mb-14" style="justify-content:space-between">
+        <button class="btn btn-surface" onclick="lsSet('notes_active',null);renderCurrentTab()">← Notas</button>
+        <button class="btn btn-ghost" onclick="summarizeNote('${active.id}')">✦ Resumir con IA</button>
+      </div>
+      <input id="note-title" value="${esc(active.title||'')}" placeholder="Título" style="margin-bottom:10px;font-family:'Playfair Display',serif;font-size:17px;font-weight:700" oninput="saveNote('${active.id}')" />
+      <textarea id="note-body" style="height:calc(100vh - 280px);resize:none;line-height:1.7" placeholder="Escribe aquí…" oninput="saveNote('${active.id}')">${esc(active.body||'')}</textarea>`;
+  }
+
+  return `
+    <div class="section-title">Notas</div>
+    <button class="btn btn-primary mb-14" style="width:100%" onclick="newNote()">+ Nueva nota</button>
+    ${notes.length===0 ? '<div class="empty"><div class="emoji">📝</div>Sin notas aún</div>' :
+      notes.map(n=>`
+        <div class="note-item ${n.id===activeId?'active':''}" onclick="lsSet('notes_active','${n.id}');renderCurrentTab()">
+          <div>
+            <div style="font-weight:700;font-size:14px;margin-bottom:3px">${esc(n.title||'Sin título')}</div>
+            <div style="color:var(--muted);font-size:12px">${esc((n.body||'').slice(0,50))||'…'}</div>
+          </div>
+          <button class="btn-icon" style="font-size:18px" onclick="event.stopPropagation();removeNote('${n.id}')">×</button>
+        </div>`).join('')}`;
+}
+
+function newNote() {
+  const n = { id:uid(), title:'Sin título', body:'', created:Date.now() };
+  const notes = ls('notes_v1', []);
+  lsSet('notes_v1', [n,...notes]); lsSet('notes_active', n.id);
+  renderCurrentTab();
+}
+function saveNote(id) {
+  const title = document.getElementById('note-title')?.value||'';
+  const body = document.getElementById('note-body')?.value||'';
+  const notes = ls('notes_v1',[]).map(n=>n.id===id?{...n,title,body,updated:Date.now()}:n);
+  lsSet('notes_v1', notes);
+}
+function removeNote(id) {
+  lsSet('notes_v1', ls('notes_v1',[]).filter(n=>n.id!==id));
+  if (ls('notes_active')===id) lsSet('notes_active',null);
+  renderCurrentTab();
+}
+async function summarizeNote(id) {
+  const body = document.getElementById('note-body')?.value||'';
+  if (!body.trim()) return;
+  const r = await askClaude(`Resume esta nota y da 3 puntos clave: "${body}"`);
+  const ta = document.getElementById('note-body');
+  if (ta) ta.value = body + '\n\n---\n✦ Resumen IA:\n' + r;
+  saveNote(id);
+}
+
+// ── PROJECTS ───────────────────────────────────────────────────────────────
+function renderProjects() {
+  const projects = ls('projects_v1', []);
+  const selId = ls('proj_selected', null);
+  const project = projects.find(p=>p.id===selId);
+  const aiTasks = ls('proj_ai_tasks','');
+
+  let html = `<div class="section-title">Proyectos</div>
+    <div class="row mb-14" style="gap:8px">
+      <input id="proj-input" placeholder="Nombre del proyecto…" style="flex:1" onkeydown="if(event.key==='Enter')addProject()" />
+      <button class="btn btn-primary" onclick="addProject()">+ Crear</button>
+    </div>
+    <div class="row wrap gap-6 mb-18">
+      ${projects.map(p=>`<button class="btn ${p.id===selId?'btn-primary':'btn-surface'}" onclick="lsSet('proj_selected','${p.id}');renderCurrentTab()">${esc(p.name)}</button>`).join('')}
+    </div>`;
+
+  if (project) {
+    html += `
+      <div class="row wrap mb-14" style="gap:8px">
+        <input id="ptask-input" placeholder="Nueva tarea del proyecto…" style="flex:1" onkeydown="if(event.key==='Enter')addProjectTask('${project.id}')" />
+        <button class="btn btn-surface" onclick="addProjectTask('${project.id}')">+ Tarea</button>
+        <button class="btn btn-ghost" onclick="generateProjectTasks('${project.id}')">✦ IA Genera</button>
+      </div>`;
+
+    if (aiTasks) {
+      html += `<div class="ai-box mb-14">
+        <div class="ai-label" style="display:flex;justify-content:space-between;align-items:center">
+          ✦ Tareas sugeridas
+          <button class="btn btn-primary" style="font-size:11px;padding:4px 10px" onclick="importProjectTasks('${project.id}')">Importar</button>
+        </div>
+        ${esc(aiTasks)}
+      </div>`;
+    }
+
+    const PHASES = ['Por hacer','En curso','Revisión','Listo'];
+    html += '<div class="kanban">';
+    PHASES.forEach(phase => {
+      const phaseTasks = (project.tasks||[]).filter(t=>t.phase===phase);
+      html += `<div class="kanban-col">
+        <div style="color:${PHASE_COLOR[phase]};font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;gap:5px">
+          <span style="width:6px;height:6px;border-radius:50%;background:${PHASE_COLOR[phase]};display:inline-block"></span>${phase}
+        </div>`;
+      if (phaseTasks.length===0) html += '<div style="color:var(--border);text-align:center;font-size:18px;padding:6px 0">—</div>';
+      phaseTasks.forEach(task => {
+        const otherPhases = PHASES.filter(p=>p!==phase);
+        html += `<div class="kanban-task">
+          <div style="color:var(--text);font-size:12px;line-height:1.4;margin-bottom:6px">${esc(task.text)}</div>
+          <div class="row wrap" style="gap:3px">
+            ${otherPhases.map(ph=>`<button class="btn" style="background:none;border:1px solid ${PHASE_COLOR[ph]}55;color:${PHASE_COLOR[ph]};border-radius:4px;padding:2px 5px;font-size:9px;font-weight:700" onclick="changePhase('${project.id}','${task.id}','${ph}')">→${ph.split(' ')[0]}</button>`).join('')}
+            <button class="btn-icon" style="font-size:13px;margin-left:auto" onclick="removeProjectTask('${project.id}','${task.id}')">×</button>
+          </div>
+        </div>`;
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+  } else if (projects.length > 0) {
+    html += '<div class="empty"><div class="emoji">👆</div>Selecciona un proyecto</div>';
+  } else {
+    html += '<div class="empty"><div class="emoji">🗂</div>Crea tu primer proyecto</div>';
+  }
+  return html;
+}
+
+function addProject() {
+  const inp = document.getElementById('proj-input');
+  const name = inp?.value.trim(); if (!name) return;
+  const p = { id:uid(), name, tasks:[], created:Date.now() };
+  const projects = ls('projects_v1',[]);
+  projects.unshift(p); lsSet('projects_v1', projects); lsSet('proj_selected', p.id);
+  inp.value = ''; renderCurrentTab();
+}
+function addProjectTask(pid) {
+  const inp = document.getElementById('ptask-input');
+  const text = inp?.value.trim(); if (!text) return;
+  const projects = ls('projects_v1',[]).map(p=>p.id===pid?{...p,tasks:[...(p.tasks||[]),{id:uid(),text,phase:'Por hacer'}]}:p);
+  lsSet('projects_v1',projects); inp.value=''; renderCurrentTab();
+}
+function changePhase(pid,tid,phase) {
+  lsSet('projects_v1', ls('projects_v1',[]).map(p=>p.id===pid?{...p,tasks:p.tasks.map(t=>t.id===tid?{...t,phase}:t)}:p));
+  renderCurrentTab();
+}
+function removeProjectTask(pid,tid) {
+  lsSet('projects_v1', ls('projects_v1',[]).map(p=>p.id===pid?{...p,tasks:p.tasks.filter(t=>t.id!==tid)}:p));
+  renderCurrentTab();
+}
+async function generateProjectTasks(pid) {
+  const project = ls('projects_v1',[]).find(p=>p.id===pid);
+  if (!project) return;
+  const r = await askClaude(`Para el proyecto "${project.name}", genera 5 tareas concretas, una por línea, sin numeración.`);
+  lsSet('proj_ai_tasks', r); renderCurrentTab();
+}
+function importProjectTasks(pid) {
+  const lines = ls('proj_ai_tasks','').split('\n').map(l=>l.trim()).filter(Boolean);
+  lsSet('projects_v1', ls('projects_v1',[]).map(p=>p.id===pid?{...p,tasks:[...(p.tasks||[]),...lines.map(t=>({id:uid(),text:t,phase:'Por hacer'}))]}:p));
+  lsSet('proj_ai_tasks',''); renderCurrentTab();
+}
+
+// ── ROUTINES ───────────────────────────────────────────────────────────────
+function renderRoutines() {
+  const routines = ls('routines_v1', []);
+  const logs = ls('routine_logs_v1', {});
+  const tk = todayKey();
+  const idx = todayDayIdx();
+  const viewMode = ls('routines_view','hoy');
+  const aiSuggest = ls('routines_ai_suggest','');
+  const notifPerm = notifPermission();
+
+  function isDueToday(r) {
+    if (r.freq==='Diario') return true;
+    if (r.freq==='Días laborales') return idx<5;
+    if (r.freq==='Fines de semana') return idx>=5;
+    if (r.freq==='Personalizado') return (r.days||[]).includes(idx);
+  }
+  function isDueDay(r,di) {
+    if (r.freq==='Diario') return true;
+    if (r.freq==='Días laborales') return di<5;
+    if (r.freq==='Fines de semana') return di>=5;
+    if (r.freq==='Personalizado') return (r.days||[]).includes(di);
+  }
+  function lk(rid,date) { return `${rid}_${date}`; }
+  function isLogged(rid,date) { return !!logs[lk(rid,date)]; }
+
+  const todayR = routines.filter(isDueToday);
+  const completedToday = todayR.filter(r=>isLogged(r.id,tk)).length;
+  const pct = todayR.length>0 ? Math.round(completedToday/todayR.length*100) : 0;
+
+  const weekDates = Array.from({length:7},(_,i)=>{
+    const d=new Date(); d.setDate(d.getDate()+(i-idx)); return d.toISOString().slice(0,10);
+  });
+
+  let html = '';
+
+  // Notif banner
+  if (notifPerm !== 'granted') {
+    html += `<div class="notif-banner">
+      <span style="font-size:13px">🔔 Activa alarmas para tus rutinas</span>
+      <button class="btn btn-primary" style="font-size:12px;padding:8px 14px;flex-shrink:0" onclick="requestNotif()">Activar</button>
+    </div>`;
+  } else {
+    html += `<div class="notif-ok">🔔 Alarmas activas</div>`;
+  }
+
+  // Progress
+  if (todayR.length > 0) {
+    html += `<div class="mb-18">
+      <div class="row mb-10" style="justify-content:space-between">
+        <span style="font-size:13px;font-weight:700">Hoy — ${completedToday}/${todayR.length}</span>
+        <span style="color:var(--accent);font-weight:800">${pct}%</span>
+      </div>
+      ${progressBar(pct, pct===100)}
+    </div>`;
+  }
+
+  // Add form
+  html += `
+    <div class="section-title">Rutinas</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+      <input id="routine-name" placeholder="Nombre de la rutina…" />
+      <div class="row gap-8">
+        <input id="routine-time" type="time" style="flex:1" />
+        <select id="routine-freq" style="flex:1">
+          <option>Diario</option><option>Días laborales</option><option>Fines de semana</option><option>Personalizado</option>
+        </select>
+      </div>
+      <div id="custom-days-row" style="display:none" class="row wrap gap-6">
+        ${DAYS.map((d,i)=>`<button id="cd-${i}" class="btn btn-surface btn-pill" onclick="toggleCustomDay(${i})">${d}</button>`).join('')}
+      </div>
+      <button class="btn btn-primary" onclick="addRoutine()">+ Agregar rutina</button>
+    </div>`;
+
+  // View toggle + IA
+  html += `<div class="row wrap gap-6 mb-14">
+    <button class="btn btn-pill ${viewMode==='hoy'?'btn-primary':'btn-surface'}" onclick="setRoutineView('hoy')">Vista: Hoy</button>
+    <button class="btn btn-pill ${viewMode==='semana'?'btn-primary':'btn-surface'}" onclick="setRoutineView('semana')">Vista: Semana</button>
+    <button class="btn btn-ghost btn-pill" style="margin-left:auto" onclick="suggestRoutines()">✦ IA Sugiere</button>
+  </div>`;
+
+  if (aiSuggest) html += `<div class="ai-box mb-14"><div class="ai-label">✦ Sugerencias IA</div>${esc(aiSuggest)}</div>`;
+
+  // Today view
+  if (viewMode === 'hoy') {
+    if (todayR.length===0) { html += '<div class="empty"><div class="emoji">🔄</div>No hay rutinas para hoy</div>'; }
+    todayR.sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')).forEach(r => {
+      const done = isLogged(r.id, tk);
+      html += `<div class="card ${done?'done':''}">
+        <div class="row">
+          <button class="check ${done?'done':''}" onclick="toggleRoutineLog('${r.id}','${tk}')">${done?'✓':''}</button>
+          <div style="flex:1">
+            <div style="font-size:15px;font-weight:${done?400:700};${done?'text-decoration:line-through':''}">${esc(r.name)}</div>
+            <div style="color:var(--muted);font-size:11px;margin-top:2px">
+              ${r.time?`🕐 ${r.time} · `:''}${r.freq}${r.freq==='Personalizado'?` · ${(r.days||[]).map(i=>DAYS[i]).join(', ')}`:''}
+            </div>
+          </div>
+          <button class="btn-icon" onclick="removeRoutine('${r.id}')">×</button>
+        </div>
+      </div>`;
+    });
+  }
+
+  // Week view
+  if (viewMode === 'semana') {
+    html += '<div style="overflow-x:auto"><table class="week-table">';
+    html += `<tr><th style="color:var(--muted);font-size:11px">Rutina</th>${DAYS.map((d,i)=>`<th style="color:${i===idx?'var(--accent)':'var(--muted)'};font-size:10px">${d}</th>`).join('')}</tr>`;
+    if (routines.length===0) { html += '<tr><td colspan="8" style="color:var(--muted);text-align:center;padding:24px">Sin rutinas</td></tr>'; }
+    routines.forEach(r => {
+      html += `<tr style="border-top:1px solid var(--border)">
+        <td style="font-size:12px;font-weight:600;padding:8px 6px 8px 0;color:var(--text)">${esc(r.name)}${r.time?`<div style="color:var(--muted);font-size:10px">${r.time}</div>`:''}</td>`;
+      weekDates.forEach((date,i) => {
+        const due = isDueDay(r,i); const done = isLogged(r.id,date);
+        html += `<td>${due
+          ? `<button class="week-cell" style="background:${done?'var(--success)':i===idx?'var(--accent-dim)':'var(--bg)'};color:${done?'#111':'var(--muted)'};${i===idx?'outline:2px solid rgba(245,200,66,.4)':''}" onclick="toggleRoutineLog('${r.id}','${date}')">${done?'✓':'·'}</button>`
+          : `<span style="color:var(--border)">–</span>`}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</table></div>';
+  }
+
+  return html;
+}
+
+function addRoutine() {
+  const name = document.getElementById('routine-name')?.value.trim(); if (!name) return;
+  const time = document.getElementById('routine-time')?.value||'';
+  const freq = document.getElementById('routine-freq')?.value||'Diario';
+  const days = ls('custom_days_tmp',[]);
+  const r = { id:uid(), name, time, freq, days: freq==='Personalizado'?days:[], created:Date.now() };
+  const routines = ls('routines_v1',[]);
+  routines.push(r); lsSet('routines_v1', routines);
+  // Schedule alarm
+  if (time && notifPermission()==='granted') {
+    const [h,m] = time.split(':').map(Number);
+    const trigger = new Date(); trigger.setHours(h,m,0,0);
+    if (trigger > Date.now()) scheduleAlarm(r.id, r.name, `Hora de: ${r.name}`, trigger.getTime());
+  }
+  lsSet('custom_days_tmp',[]);
+  document.getElementById('routine-name').value='';
+  renderCurrentTab();
+}
+function removeRoutine(id) {
+  cancelAlarm(id);
+  lsSet('routines_v1', ls('routines_v1',[]).filter(r=>r.id!==id));
+  renderCurrentTab();
+}
+function toggleRoutineLog(rid, date) {
+  const logs = ls('routine_logs_v1',{});
+  const k = `${rid}_${date}`;
+  logs[k] = !logs[k]; lsSet('routine_logs_v1', logs);
+  renderCurrentTab();
+}
+function setRoutineView(v) { lsSet('routines_view',v); renderCurrentTab(); }
+function toggleCustomDay(i) {
+  const days = ls('custom_days_tmp',[]);
+  const nd = days.includes(i) ? days.filter(d=>d!==i) : [...days,i];
+  lsSet('custom_days_tmp',nd);
+  const btn = document.getElementById(`cd-${i}`);
+  if (btn) { btn.className = `btn ${nd.includes(i)?'btn-primary':'btn-surface'} btn-pill`; }
+}
+async function suggestRoutines() {
+  const existing = ls('routines_v1',[]).map(r=>r.name).join(', ')||'ninguna';
+  const r = await askClaude(`Tengo estas rutinas: ${existing}. Sugiere 5 hábitos saludables/productivos, uno por línea, sin numeración.`);
+  lsSet('routines_ai_suggest',r); renderCurrentTab();
+}
+
+// ── BIND EVENTS ────────────────────────────────────────────────────────────
+function bindEvents() {
+  // Show/hide custom days row
+  const freqSel = document.getElementById('routine-freq');
+  if (freqSel) {
+    freqSel.addEventListener('change', () => {
+      const row = document.getElementById('custom-days-row');
+      if (row) row.style.display = freqSel.value==='Personalizado'?'flex':'none';
+    });
+  }
+  // Schedule alarms for existing routines on tab open
+  if (currentTab===4 && notifPermission()==='granted') {
+    const routines = ls('routines_v1',[]);
+    const idx = todayDayIdx();
+    routines.forEach(r => {
+      if (!r.time) return;
+      const isDue = r.freq==='Diario'||
+        (r.freq==='Días laborales'&&idx<5)||
+        (r.freq==='Fines de semana'&&idx>=5)||
+        (r.freq==='Personalizado'&&(r.days||[]).includes(idx));
+      if (!isDue) return;
+      const [h,m] = r.time.split(':').map(Number);
+      const trigger = new Date(); trigger.setHours(h,m,0,0);
+      if (trigger > Date.now()) scheduleAlarm(r.id, r.name, `Hora de: ${r.name}`, trigger.getTime());
+    });
+  }
+}
+
+// ── INSTALL PROMPT ─────────────────────────────────────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  const banner = document.getElementById('install-banner');
+  if (banner) banner.style.display = 'block';
+});
+function installApp() {
+  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  renderCurrentTab();
+  renderChat();
+});
+</script>
+
+<!-- Install banner (shown only when installable, e.g. Android Chrome) -->
+<div id="install-banner" class="install-banner" style="display:none;position:fixed;bottom:calc(70px + var(--safe-bottom));left:16px;right:16px;z-index:50">
+  <div style="font-size:14px;font-weight:700;margin-bottom:4px">📲 Instalar Organizer</div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Agrégalo a tu pantalla de inicio</div>
+  <button class="btn btn-primary" style="width:100%" onclick="installApp()">Instalar app</button>
+</div>
+
+</body>
+</html>
