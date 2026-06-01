@@ -217,7 +217,7 @@ function cancelAlarm(id) { swReg?.active?.postMessage({ type: 'CANCEL_ALARM', id
 async function askClaude(prompt, system) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-api-key': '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', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+   headers: { 'Content-Type': 'application/json', 'x-api-key': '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', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
     body: JSON.stringify({
       model: 'claude-sonnet-4-20250514', max_tokens: 1500,
       system: system || 'Eres un asistente de productividad. Responde siempre en español de forma concisa y práctica.',
